@@ -223,35 +223,14 @@ async function main () {
   }
   config.sourceDir = sourceDir
 
-  // 显示运行信息
+  // 显示运行信息（精简版）
   const autoConfig = utils.getAutoConfig()
-  console.log(`🚀 开始执行构建后复制任务`)
+  const modeStr = autoConfig.isAutoMode ? '🤖 自动' : '👤 交互'
+  const commitStr =
+    config.autoCommit !== null ? config.autoCommit : autoConfig.autoCommit
   console.log(
-    `📋 运行模式: ${autoConfig.isAutoMode ? '🤖 自动模式' : '👤 交互模式'}`
+    `\n🚀 构建部署 | ${modeStr} | 源: ${path.basename(config.sourceDir)} → ${config.targetParentDir}${autoConfig.isAutoMode ? ` | 提交: ${commitStr ? '✅' : '❌'}` : ''}\n`
   )
-  console.log(`📋 源目录: ${config.sourceDir}`)
-  console.log(`📋 目标目录: ${config.targetParentDir}`)
-
-  if (autoConfig.isAutoMode) {
-    const finalAutoCommit =
-      config.autoCommit !== null ? config.autoCommit : autoConfig.autoCommit
-    console.log(`📋 自动提交: ${finalAutoCommit ? '✅ 启用' : '❌ 禁用'}`)
-    console.log(
-      `📋 使用通知: ${autoConfig.useNotification ? '✅ 启用' : '❌ 禁用'}`
-    )
-  }
-
-  // 🆕 显示提交信息配置
-  if (config.commitMessage) {
-    console.log(`📋 自定义提交信息: "${config.commitMessage}"`)
-  }
-  console.log(
-    `📋 使用版本控制历史: ${config.useVcsHistory ? '✅ 启用' : '❌ 禁用'}`
-  )
-
-  if (Object.keys(config.commitOptions).length > 0) {
-    console.log(`📋 提交信息选项:`, config.commitOptions)
-  }
 
   try {
     // 创建工具实例
@@ -260,13 +239,12 @@ async function main () {
     // 执行构建复制流程
     await tools.executeBuildCopy(config)
 
-    console.log('🎉 构建复制任务完成！')
+    console.log('\n✅ 部署完成！\n')
     process.exit(0)
   } catch (error) {
     console.error('❌ 构建复制任务失败：', error.message)
-    await notification.notify('错误', '构建复制失败', {
-      sound: true,
-      timeout: 15
+    await notification.notify('❌ 部署失败', '构建复制失败', {
+      sound: true
     })
     process.exit(1)
   }

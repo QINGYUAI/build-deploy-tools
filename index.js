@@ -19,7 +19,7 @@ const vcsOperations = require('./lib/vcs-operations')
  * 整合文件复制、SVN操作、通知等功能
  */
 class BuildDeployTools {
-  constructor (options = {}) {
+  constructor(options = {}) {
     this.options = {
       // 默认配置
       maxRetries: 3,
@@ -62,17 +62,14 @@ class BuildDeployTools {
       path.basename(fullSourceDir)
     )
 
-    console.log(
-      `📦 准备复制: ${path.basename(fullSourceDir)} → ${targetParentDir}`
-    )
+    console.log(`📦 ${path.basename(fullSourceDir)} → ${targetParentDir}`)
 
     // 检查源目录是否存在
     if (!fileOperations.exists(fullSourceDir)) {
       const errorMsg = `源目录不存在: ${fullSourceDir}`
       console.error(`❌ ${errorMsg}`)
       await notification.notify('错误', '请先执行构建命令', {
-        sound: true,
-        timeout: 10
+        sound: true
       })
       throw new Error(errorMsg)
     }
@@ -113,9 +110,9 @@ class BuildDeployTools {
             autoCommit !== null
               ? autoCommit
               : await notification.confirmAction(
-                  '是否提交到SVN？',
-                  autoConfig.autoCommit
-                )
+                '是否提交到SVN？',
+                autoConfig.autoCommit
+              )
 
           if (shouldCommit) {
             // 🆕 智能获取提交信息
@@ -138,28 +135,24 @@ class BuildDeployTools {
               finalCommitMessage,
               true // 显示详细进度条
             )
+            // 提交完成后弹出成功通知
             await notification.notify(
-              '完成',
-              `文件已成功复制并提交到SVN\n提交信息: ${finalCommitMessage}`,
-              {
-                sound: true,
-                timeout: 8
-              }
+              '✅ 部署成功',
+              `已复制并提交到 SVN\n${finalCommitMessage}`,
+              { sound: true, silent: true }
             )
           } else {
-            await notification.notify('完成', '文件已复制，未提交到SVN', {
+            await notification.notify('✅ 部署成功', '文件已复制（未提交）', {
               sound: true,
-              timeout: 8
+              silent: true
             })
           }
         } else {
-          await notification.notify('完成', '文件已成功复制', {
+          await notification.notify('✅ 部署成功', '文件已复制', {
             sound: true,
-            timeout: 8
+            silent: true
           })
         }
-
-        console.log(`🎉 操作完成！`)
         return true
       },
       this.options.maxRetries,
@@ -192,8 +185,7 @@ class BuildDeployTools {
     // 测试1：基本通知
     console.log('测试1: 基本通知')
     await notification.notify('测试', '这是一个测试通知', {
-      sound: true,
-      timeout: 3
+      sound: true
     })
 
     // 等待一段时间
@@ -219,8 +211,7 @@ class BuildDeployTools {
 
         if (result2) {
           await notification.notify('完成', '测试已完成！', {
-            sound: true,
-            timeout: 8
+            sound: true
           })
         }
       } else {
