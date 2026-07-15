@@ -12,7 +12,8 @@
     "build-copy": "node bin/build-copy.js",
     "test-progress": "node tests/test-modern-progress.js",
     "test-env": "node tests/test-env-load.js",
-    "test-npm-config": "node tests/test-npm-config.js"
+    "test-npm-config": "node tests/test-npm-config.js",
+    "publish:check": "powershell -ExecutionPolicy Bypass -File ./scripts/fix-publish.ps1"
   },
   "keywords": [
     "build",
@@ -65,6 +66,13 @@
     "LICENSE",
     "example.config.js",
     "env.example",
-    "docs/"
+    "docs/README.md",
+    "docs/QUICKSTART.md",
+    "docs/INSTALL.md",
+    "docs/ENV-USAGE.md",
+    "docs/README-notification.md",
+    "docs/integration-examples.md",
+    "docs/SMART-COMMIT-EXAMPLES.md",
+    "docs/PERFORMANCE-OPTIMIZATION.md"
   ]
 }

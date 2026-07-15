@@ -1,59 +1,43 @@
-# 源码中的测试和开发文件
-test/
+# 测试
 tests/
 *.test.js
 *.spec.js
 
-# 开发配置文件
+# 开发配置
 .eslintrc.*
 .prettierrc.*
 jest.config.js
-webpack.config.js
-rollup.config.js
 
-# 文档源文件（注意：docs/ 在 package.json 的 files 字段中，会被包含）
-# docs/ 已通过 package.json 的 files 字段显式包含
-examples/
+# 维护者脚本与归档（不随包分发）
+scripts/
+docs/archive/
+docs/publish/
+.specstory/
 
-# 开发依赖和构建脚本
-# 注意：bin/ 目录中的文件会被包含（在 package.json 的 bin 字段中）
-# 注意：docs/ 目录会被包含（在 package.json 的 files 字段中）
-
-# IDE 配置
+# IDE
 .vscode/
 .idea/
 
-# 临时文件
+# 临时与日志
 temp/
 tmp/
 *.tmp
-
-# 日志文件
 logs/
 *.log
 
-# 系统文件
+# 系统与 Git
 .DS_Store
 Thumbs.db
-
-# Git 相关
 .git/
 .gitignore
 
-# 环境配置
+# 环境与缓存
 .env*
-
-# 缓存目录
 .cache/
 .parcel-cache/
-
-# 覆盖率报告
 coverage/
 
-# SVN 目录
+# SVN / 示例构建产物
 .svn/
-
-# 构建产物示例目录
 vam3/
 myapp/
-.specstory/ 

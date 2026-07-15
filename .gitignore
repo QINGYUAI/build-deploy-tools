@@ -122,6 +122,7 @@ Thumbs.db
 temp/
 tmp/
 test-output/
+*.tgz
 
 # SVN directories (避免意外提交SVN工作副本)
 .svn/

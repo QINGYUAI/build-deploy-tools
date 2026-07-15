@@ -175,232 +175,19 @@ npm run test-notification
 
 ## 🔧 构建工具集成
 
-### 方案1：Webpack 集成（推荐）
-
-在 `vue.config.js` 或 `webpack.config.js` 中配置：
-
-```javascript
-const { BuildDeployTools } = require('build-deploy-tools')
-
-// 检查是否应该执行部署插件
-function shouldExecuteDeployPlugin() {
-  // 只有包含 'build-copy' 的npm脚本才执行插件
-  const scriptName = process.env.npm_lifecycle_event || ''
-  const scriptCommand = process.env.npm_lifecycle_script || ''
-  
-  console.log(`🔍 当前npm脚本: ${scriptName}`)
-  console.log(`🔍 脚本命令: ${scriptCommand}`)
-  
-  // 检查脚本名称或命令中是否包含 build-copy
-  const shouldExecute = scriptName.includes('build-copy') || 
-                       scriptCommand.includes('build-copy') ||
-                       scriptName.includes('deploy')
-  
-  console.log(`🔍 是否执行部署插件: ${shouldExecute}`)
-  return shouldExecute
-}
-
-module.exports = {
-  // ... 其他配置
-  configureWebpack: {
-    plugins: [
-      // 在生产环境下创建自定义插件，在构建完成后执行复制操作
-      process.env.NODE_ENV === 'production' && shouldExecuteDeployPlugin()
-        ? {
-            apply: compiler => {
-              // 使用webpack的done钩子，确保在打包完成后执行
-              compiler.hooks.done.tapAsync('BuildDeployPlugin', async (stats, callback) => {
-                try {
-                  console.log('📦 构建完成，开始执行文件复制...')
-
-                  // 检查构建是否成功
-                  if (stats.hasErrors()) {
-                    console.error('❌ 构建有错误，跳过文件复制')
-                    callback()
-                    return
-                  }
-
-                  // 执行文件复制操作
-                  const buildDeployTools = new BuildDeployTools({
-                    maxRetries: 3,
-                    retryDelay: 2000,
-                  })
-
-                  await buildDeployTools.executeBuildCopy({
-                    sourceDir: './dist', // 构建输出目录
-                    targetParentDir: 'D:/Work/Vue3/development',
-                    autoCommit: true, // 根据需要设置
-                    // 🆕 v1.3.0+ 智能提交信息
-                    useVcsHistory: true,
-                    commitOptions: {
-                      prefix: '[Webpack构建]',
-                      addTimestamp: true
-                    }
-                  })
-
-                  console.log('✅ 文件复制完成')
-                  callback()
-                } catch (error) {
-                  console.error('❌ 文件复制失败:', error)
-                  callback(error)
-                }
-              })
-            },
-          }
-        : null,
-    ].filter(Boolean), // 过滤掉null值
-  },
-}
-```
-
-### 方案2：Vite 集成
-
-在 `vite.config.js` 中配置：
-
-```javascript
-import { defineConfig } from 'vite'
-import { BuildDeployTools } from 'build-deploy-tools'
-
-export default defineConfig({
-  // ... 其他配置
-  plugins: [
-    // ... 其他插件
-    {
-      name: 'build-deploy',
-      closeBundle: async () => {
-        if (process.env.NODE_ENV === 'production') {
-          console.log('📦 Vite构建完成，开始执行文件复制...')
-          
-          const buildDeployTools = new BuildDeployTools()
-          
-          try {
-            await buildDeployTools.executeBuildCopy({
-              sourceDir: './dist',
-              targetParentDir: 'D:/Work/Vue3/development',
-              autoCommit: false,
-              // 🆕 v1.3.0+ 智能提交信息
-              useVcsHistory: true,
-              commitOptions: {
-                prefix: '[Vite构建]'
-              }
-            })
-            console.log('✅ 文件复制完成')
-          } catch (error) {
-            console.error('❌ 文件复制失败:', error)
-          }
-        }
-      }
-    }
-  ]
-})
-```
-
-### 方案3：Rollup 集成
-
-在 `rollup.config.js` 中配置：
-
-```javascript
-import { BuildDeployTools } from 'build-deploy-tools'
-
-export default {
-  // ... 其他配置
-  plugins: [
-    // ... 其他插件
-    {
-      name: 'build-deploy',
-      writeBundle: async () => {
-        if (process.env.NODE_ENV === 'production') {
-          console.log('📦 Rollup构建完成，开始执行文件复制...')
-          
-          const buildDeployTools = new BuildDeployTools()
-          
-          try {
-            await buildDeployTools.executeBuildCopy({
-              sourceDir: './dist',
-              targetParentDir: 'D:/Work/Vue3/development',
-              // 🆕 v1.3.0+ 智能提交信息
-              useVcsHistory: true,
-              commitOptions: {
-                prefix: '[Rollup构建]'
-              }
-            })
-            console.log('✅ 文件复制完成')
-          } catch (error) {
-            console.error('❌ 文件复制失败:', error)
-          }
-        }
-      }
-    }
-  ]
-}
-```
-
-### 方案4：npm scripts 后置钩子
-
-利用 npm 的 `post` 钩子：
+推荐通过 npm scripts 串联构建与部署：
 
 ```json
 {
   "scripts": {
     "build": "vite build",
-    "postbuild": "build-copy --auto",
-    "build:prod": "vite build",
-    "postbuild:prod": "build-copy --auto --commit"
+    "deploy": "npm run build && build-copy --auto",
+    "deploy-commit": "npm run build && build-copy --auto --commit"
   }
 }
 ```
 
-### 方案5：自定义 Node.js 脚本
-
-创建 `scripts/build-and-deploy.js`：
-
-```javascript
-const { execSync } = require('child_process')
-const { BuildDeployTools } = require('build-deploy-tools')
-
-async function buildAndDeploy() {
-  try {
-    console.log('🚀 开始构建...')
-    
-    // 执行构建命令
-    execSync('npm run build', { stdio: 'inherit' })
-    
-    console.log('📦 构建完成，开始部署...')
-    
-    // 执行部署
-    const tools = new BuildDeployTools()
-    await tools.executeBuildCopy({
-      sourceDir: './dist',
-      targetParentDir: 'D:/Work/Vue3/development',
-      autoCommit: process.env.AUTO_COMMIT === 'true',
-      // 🆕 v1.3.0+ 智能提交信息
-      useVcsHistory: true,
-      commitOptions: {
-        prefix: '[自动构建]',
-        addTimestamp: true
-      }
-    })
-    
-    console.log('🎉 构建和部署完成！')
-  } catch (error) {
-    console.error('❌ 失败:', error.message)
-    process.exit(1)
-  }
-}
-
-buildAndDeploy()
-```
-
-在 `package.json` 中添加：
-
-```json
-{
-  "scripts": {
-    "deploy": "node scripts/build-and-deploy.js",
-    "deploy:auto": "AUTO_COMMIT=true node scripts/build-and-deploy.js"
-  }
-}
-```
+也支持 Webpack / Vite / Rollup 插件钩子、`postbuild` 钩子等写法。完整示例见：[集成示例](./docs/integration-examples.md)。
 
 ## ⚙️ 配置选项
 
@@ -422,95 +209,19 @@ buildAndDeploy()
 | 🆕 `--prefix=<前缀>` | 添加前缀 | `build-copy --prefix="[部署]"` |
 | 🆕 `--suffix=<后缀>` | 添加后缀 | `build-copy --suffix="[完成]"` |
 
-### 环境变量
+### 环境变量（常用）
 
-#### 📁 目录和文件配置
+| 变量 | 说明 |
+|------|------|
+| `TARGET_DIR` / `SOURCE_DIR` / `BUILD_NAME` | 目标目录、源目录、构建名 |
+| `AUTO_MODE` / `AUTO_COMMIT` / `CI` | 自动模式与自动提交 |
+| `COMMIT_MESSAGE` / `USE_VCS_HISTORY` | 提交信息相关 |
+| `MAX_RETRIES` / `RETRY_DELAY` | 重试策略 |
+| `USE_NOTIFICATION` | 是否使用系统通知 |
 
-| 变量 | 说明 | 示例 |
-|------|------|------|
-| `TARGET_DIR=<目录>` | 指定目标目录（优先级高于默认值） | `TARGET_DIR=D:/Work/Vue3/myproject build-copy` |
-| `SOURCE_DIR=<目录>` | 指定源目录（优先级高于默认值） | `SOURCE_DIR=./dist build-copy` |
-| `BUILD_NAME=<文件名>` | 指定构建文件名（如果 SOURCE_DIR 未设置，将作为源目录名） | `BUILD_NAME=myapp build-copy` |
+**优先级**（高 → 低）：命令行参数 → `npm_config_*` → 环境变量 / `.env` → 默认值。
 
-**注意**：如果 `SOURCE_DIR` 未设置，系统会自动使用 `BUILD_NAME` 对应的目录作为源目录。
-| `npm_config_target=<目录>` | 指定目标目录（npm配置方式） | `npm run build-copy -- --target=D:/Work/Vue3/myproject` |
-| `npm_config_source=<目录>` | 指定源目录（npm配置方式） | `npm run build-copy -- --source=./dist` |
-| `npm_config_build=<文件名>` | 指定构建文件名（npm配置方式） | `npm run build-copy -- --build=myapp` |
-
-**注意**：使用 `npm run` 时，有两种方式传递参数：
-- ✅ **方式1（推荐）**：使用双破折号 `--` 分隔 npm 参数和脚本参数
-  ```bash
-  npm run build-copy -- --build=vam4
-  ```
-- ✅ **方式2**：直接传递参数（npm 会将 `--build=vam4` 转换为 `npm_config_build=vam4` 环境变量）
-  ```bash
-  npm run build-copy --build=vam4
-  ```
-  注意：虽然会有警告信息，但功能正常，源目录会正确使用 `vam4`。
-
-**推荐**：直接使用全局命令 `build-copy --build=vam4` 或 `npx build-deploy-tools build-copy --build=vam4`，无需双破折号，也不会有警告。
-
-#### 🤖 自动化配置
-
-| 变量 | 说明 | 示例 |
-|------|------|------|
-| `CI=true` | CI 环境自动启用自动模式 | `CI=true build-copy` |
-| `AUTO_MODE=true` | 启用自动模式 | `AUTO_MODE=true build-copy` |
-| `AUTO_COMMIT=true` | 启用自动提交 | `AUTO_COMMIT=true build-copy` |
-| `npm_config_auto=true` | 启用自动模式（npm配置方式） | `npm run build-copy -- --auto` |
-| `npm_config_commit_cli=true` | 启用自动提交（npm配置方式） | `npm run build-copy -- --commit` |
-| `npm_config_notification=false` | 禁用通知（npm配置方式） | `npm run build-copy -- --notification=false` |
-| `USE_NOTIFICATION=false` | 禁用通知（环境变量方式） | `USE_NOTIFICATION=false build-copy` |
-
-#### 📝 提交配置
-
-| 变量 | 说明 | 示例 |
-|------|------|------|
-| `COMMIT_MESSAGE=<信息>` | 自定义提交信息 | `COMMIT_MESSAGE="修复登录问题" build-copy` |
-| `USE_VCS_HISTORY=false` | 禁用版本控制历史（默认true） | `USE_VCS_HISTORY=false build-copy` |
-
-#### 🔄 重试配置
-
-| 变量 | 说明 | 示例 |
-|------|------|------|
-| `MAX_RETRIES=<次数>` | 最大重试次数 | `MAX_RETRIES=5 build-copy` |
-| `RETRY_DELAY=<毫秒>` | 重试延迟时间 | `RETRY_DELAY=3000 build-copy` |
-
-#### 📋 优先级说明
-
-环境变量的优先级顺序（从高到低）：
-1. **命令行参数** ⭐ - `--target=`, `--source=`, `--build=` 等（最高优先级，会覆盖其他配置）
-2. **npm配置** - `npm_config_*` 环境变量
-3. **系统环境变量和 `.env` 文件** - `TARGET_DIR`, `SOURCE_DIR`, `BUILD_NAME` 等
-   - 系统环境变量和 `.env` 文件中的变量优先级相同
-   - `.env` 文件会在模块加载时自动加载到环境变量中
-4. **默认值** - 代码中定义的默认值
-
-**重要**：命令行参数会优先于 `.env` 文件中的配置。如果同时指定了命令行参数和 `.env` 文件，命令行参数会生效。
-
-#### 📄 使用 .env 文件（推荐）
-
-`.env` 文件是最方便的配置方式，适合本地开发环境：
-
-```bash
-# 1. 安装 dotenv（如果还没安装）
-npm install dotenv
-
-# 2. 复制示例文件
-cp env.example .env
-
-# 3. 编辑 .env 文件，设置你的配置
-# TARGET_DIR=D:/Work/Vue3/myproject
-# BUILD_NAME=myapp
-# AUTO_MODE=true
-
-# 4. 使用（.env 文件会自动加载）
-build-copy
-```
-
-**注意**：`dotenv` 是可选依赖，如果不安装，`.env` 文件不会被加载，但你可以使用系统环境变量或命令行参数。
-
-详细使用指南请参考：[📖 环境变量使用指南](./docs/ENV-USAGE.md)
+完整说明与示例：[环境变量使用指南](./docs/ENV-USAGE.md) · 模板：[env.example](./env.example)
 
 ## 🧠 智能提交信息功能 (v1.3.0+)
 
@@ -566,7 +277,7 @@ await tools.executeBuildCopy({
 })
 ```
 
-详细使用指南请参考：[📖 智能提交信息示例文档](./SMART-COMMIT-EXAMPLES.md)
+详细使用指南请参考：[智能提交信息示例](./docs/SMART-COMMIT-EXAMPLES.md)
 
 ## 🌍 跨平台支持
 
@@ -578,11 +289,11 @@ await tools.executeBuildCopy({
 
 ## 📚 文档
 
-**快速导航**: [📘 安装指南](./docs/INSTALL.md) | [🚀 快速开始](./docs/QUICKSTART.zh-cn.md) | [📚 完整文档](./docs/README.md)
+**快速导航**: [安装指南](./docs/INSTALL.md) | [快速开始](./docs/QUICKSTART.md) | [文档索引](./docs/README.md)
 
-**详细文档**: [通知功能](./docs/README-notification.md) | [集成示例](./docs/integration-examples.md) | [智能提交信息](./docs/SMART-COMMIT-EXAMPLES.md) | [性能优化](./docs/PERFORMANCE-OPTIMIZATION.md) | [环境变量使用](./docs/ENV-USAGE.md)
+**功能文档**: [通知](./docs/README-notification.md) · [集成示例](./docs/integration-examples.md) · [智能提交](./docs/SMART-COMMIT-EXAMPLES.md) · [环境变量](./docs/ENV-USAGE.md) · [性能优化](./docs/PERFORMANCE-OPTIMIZATION.md)
 
-**其他**: [更新日志](./CHANGELOG.md) | [配置示例](./example.config.js)
+**维护者**: [npm 发布](./docs/publish/README.md) · [更新日志](./CHANGELOG.md) · [配置示例](./example.config.js)
 
 ## 🛠️ API 文档
 
@@ -671,7 +382,6 @@ npm run deploy
 ## 📄 许可证
 
 本项目采用 MIT 许可证 - 查看 [LICENSE](LICENSE) 文件了解详情。
-
 
 ## 🔗 相关链接
 
