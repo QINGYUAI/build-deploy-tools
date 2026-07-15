@@ -308,6 +308,7 @@ npm run build-copy --commit
 
 - **Node.js**: >= 12.0.0
 - **toasted-notifier**: >= 10.1.0（替代已弃维的 node-notifier，避免 uuid 安全告警）
+- **场景图标**: `assets/icons/{success,error,confirm,info}.png`，`notify()` 按标题自动匹配；也可传 `kind` / `icon` 覆盖
 - **系统要求**：
   - Windows: >= 8
   - macOS: >= 10.8
