@@ -262,7 +262,7 @@ npm run build-copy --commit
 1. **通知不显示**
 
    - 检查系统通知设置是否启用
-   - 确认 `node-notifier` 模块已正确安装
+   - 确认 `toasted-notifier` 模块已正确安装
    - 查看控制台错误信息
 
 2. **自动回退到命令行**
@@ -293,10 +293,11 @@ npm run build-copy --commit
 2. **测试基本通知**
 
    ```bash
-   node -e "require('node-notifier').notify('测试', '这是测试通知');"
+   node -e "require('toasted-notifier').notify({ title: '测试', message: '这是测试通知' });"
    ```
 
 3. **检查环境变量**
+
    ```bash
    echo $CI
    echo $npm_config_auto
@@ -306,7 +307,7 @@ npm run build-copy --commit
 ## 依赖要求
 
 - **Node.js**: >= 12.0.0
-- **node-notifier**: >= 10.0.0
+- **toasted-notifier**: >= 10.1.0（替代已弃维的 node-notifier，避免 uuid 安全告警）
 - **系统要求**：
   - Windows: >= 8
   - macOS: >= 10.8
