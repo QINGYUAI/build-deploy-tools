@@ -3,6 +3,7 @@
 ## 📊 优化前后对比
 
 ### 优化前的问题
+
 - ❌ 过多的模拟延迟（每个阶段300-500ms延迟）
 - ❌ 频繁的进度条更新（每800ms更新一次）
 - ❌ 冗余的cleanup重试（3种不同的cleanup命令）
@@ -10,6 +11,7 @@
 - ❌ 较长的重试延迟（2秒起步，最大10秒）
 
 ### 优化后的改进
+
 - ✅ 移除不必要的视觉延迟
 - ✅ 减少进度条更新频率（1秒更新，数据传输每10KB更新）
 - ✅ 简化cleanup逻辑（只使用基本cleanup命令）
@@ -19,6 +21,7 @@
 ## 🔧 具体优化措施
 
 ### 1. 进度显示优化
+
 ```javascript
 // 优化前：8个详细进度消息，800ms间隔
 const progressMessages = [
@@ -38,6 +41,7 @@ setInterval(() => { /* 更新 */ }, 1000)
 ```
 
 ### 2. 延迟时间优化
+
 ```javascript
 // 优化前
 await delay(300)  // 系统扫描
@@ -49,6 +53,7 @@ await delay(200)  // 状态验证
 ```
 
 ### 3. 重试策略优化
+
 ```javascript
 // 优化前
 maxRetries: 4
@@ -62,6 +67,7 @@ maxDelay: 5000       // 减少最大延迟
 ```
 
 ### 4. Cleanup逻辑优化
+
 ```javascript
 // 优化前：尝试3种cleanup方法
 const cleanupCommands = [
@@ -75,11 +81,12 @@ const cleanupCommands = ['svn cleanup']
 ```
 
 ### 5. 日志输出优化
+
 ```javascript
 // 优化前：详细输出所有信息
 console.log(`📝 原始提交信息: "${commitMessage}"`)
 console.log(`📝 清理后提交信息: "${sanitizedMessage}"`)
-console.log(`📝 执行命令: svn commit -m "${commitMessage}"`)
+console.log(`📝 执行命令: svn commit -F <tmp> --encoding utf-8`)
 
 // 优化后：只在必要时输出
 if (sanitizedMessage !== commitMessage) {
@@ -91,12 +98,14 @@ if (sanitizedMessage !== commitMessage) {
 ## 📈 性能提升预期
 
 ### 时间节省估算
+
 - **进度显示优化**: 节省约 3-5 秒
 - **延迟移除**: 节省约 2-3 秒  
 - **重试优化**: 在出错情况下节省约 5-10 秒
 - **Cleanup简化**: 在需要cleanup时节省约 10-15 秒
 
 ### 总体提升
+
 - **正常流程**: 提速约 30-40%
 - **异常处理**: 提速约 50-60%
 - **用户体验**: 更流畅，减少等待感
@@ -111,6 +120,7 @@ if (sanitizedMessage !== commitMessage) {
 ## 🔍 监控指标
 
 建议监控以下指标来验证优化效果：
+
 - 总执行时间
 - 重试次数和频率
 - 用户满意度

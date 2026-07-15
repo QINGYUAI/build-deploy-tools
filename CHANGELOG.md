@@ -7,10 +7,18 @@
 
 ## [未发布]
 
+## [1.6.6] - 2026-07-15
+
+### 修复
+
+- 🔧 **修复 Windows 下 SVN 中文提交信息乱码** — `svn commit` 改为 `-F` 临时文件 + `--encoding utf-8`，禁止对 `-m` 传中文
+- 🔧 **保留 Conventional Commit 前缀** — `sanitizeCommitMessage` 不再把 `fix:` / `feat:` 改成 `fix -`
+
 ### 变更
 
 - 📁 **仓库结构整理** — 发布脚本移至 `scripts/`，发布文档合并至 `docs/publish/`，历史文档归档至 `docs/archive/`
 - 📚 **文档精简** — 统一快速开始为 `docs/QUICKSTART.md`，精简根目录 README，更新文档索引与 `.npmignore`
+- 🧪 新增 `tests/test-svn-commit-encoding.js` 校验提交信息编码写入
 
 ## [1.6.5] - 2025-02-27
 
