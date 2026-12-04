@@ -88,27 +88,32 @@ class BuildDeployTools {
           await svnOperations.executeSvnUpdate(targetParentDir)
         }
 
-        // 4. 处理已存在的文件夹
+        // 4-5. 同步目标目录
         if (fileOperations.exists(targetDirWithFolder)) {
           if (isSvnDir) {
-            await svnOperations.executeSvnDelete(targetDirWithFolder)
+            // 增量同步：保留目标目录节点与 SVN 历史，避免整目录 replace
+            await fileOperations.copyDirectoryWithRetry(
+              fullSourceDir,
+              targetDirWithFolder
+            )
+            await svnOperations.removeStaleSvnEntries(
+              targetDirWithFolder,
+              fullSourceDir
+            )
           } else {
+            // 非 SVN 目标：整目录清理后复制
             await fileOperations.deleteDirectoryWithRetry(targetDirWithFolder)
+            await fileOperations.copyDirectoryWithRetry(
+              fullSourceDir,
+              targetDirWithFolder
+            )
           }
-        }
-
-        // 复制前确认旧目录已清理，避免在旧产物上叠加
-        if (fileOperations.exists(targetDirWithFolder)) {
-          throw new Error(
-            `目标目录未能清理，已中止复制以避免旧产物叠加: ${targetDirWithFolder}`
+        } else {
+          await fileOperations.copyDirectoryWithRetry(
+            fullSourceDir,
+            targetDirWithFolder
           )
         }
-
-        // 5. 复制文件夹
-        await fileOperations.copyDirectoryWithRetry(
-          fullSourceDir,
-          targetDirWithFolder
-        )
 
         // 6. SVN操作（如果是SVN目录）
         if (isSvnDir) {
