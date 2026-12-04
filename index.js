@@ -97,6 +97,13 @@ class BuildDeployTools {
           }
         }
 
+        // 复制前确认旧目录已清理，避免在旧产物上叠加
+        if (fileOperations.exists(targetDirWithFolder)) {
+          throw new Error(
+            `目标目录未能清理，已中止复制以避免旧产物叠加: ${targetDirWithFolder}`
+          )
+        }
+
         // 5. 复制文件夹
         await fileOperations.copyDirectoryWithRetry(
           fullSourceDir,
