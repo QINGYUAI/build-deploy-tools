@@ -57,19 +57,22 @@ function parseArguments () {
     showHelp: false
   }
 
+  // 取首个 = 之后的全部内容，支持值本身包含 =
+  const argValue = arg => arg.slice(arg.indexOf('=') + 1)
+
   for (const arg of args) {
     if (arg === '--help' || arg === '-h') {
       config.showHelp = true
     } else if (arg.startsWith('--build=')) {
-      config.fileName = arg.split('=')[1]
+      config.fileName = argValue(arg)
     } else if (arg.startsWith('--target=')) {
-      config.targetParentDir = arg.split('=')[1]
+      config.targetParentDir = argValue(arg)
     } else if (arg.startsWith('--source=')) {
-      config.sourceDir = arg.split('=')[1]
+      config.sourceDir = argValue(arg)
     } else if (arg.startsWith('--message=')) {
-      config.commitMessage = arg.split('=')[1]
+      config.commitMessage = argValue(arg)
     } else if (arg.startsWith('--commit-message=')) {
-      config.commitMessage = arg.split('=')[1]
+      config.commitMessage = argValue(arg)
     } else if (arg === '--commit') {
       config.autoCommit = true
     } else if (arg === '--no-commit') {
@@ -79,9 +82,9 @@ function parseArguments () {
     } else if (arg === '--add-timestamp') {
       config.commitOptions.addTimestamp = true
     } else if (arg.startsWith('--prefix=')) {
-      config.commitOptions.prefix = arg.split('=')[1]
+      config.commitOptions.prefix = argValue(arg)
     } else if (arg.startsWith('--suffix=')) {
-      config.commitOptions.suffix = arg.split('=')[1]
+      config.commitOptions.suffix = argValue(arg)
     }
   }
 
@@ -225,11 +228,14 @@ async function main () {
 
   // 显示运行信息（精简版）
   const autoConfig = utils.getAutoConfig()
-  const modeStr = autoConfig.isAutoMode ? '🤖 自动' : '👤 交互'
   const commitStr =
     config.autoCommit !== null ? config.autoCommit : autoConfig.autoCommit
+  const meta = autoConfig.isAutoMode
+    ? `自动 · 提交${commitStr ? '开' : '关'}`
+    : '交互'
+  console.log(`\n🚀 构建部署 · ${meta}`)
   console.log(
-    `\n🚀 构建部署 | ${modeStr} | 源: ${path.basename(config.sourceDir)} → ${config.targetParentDir}${autoConfig.isAutoMode ? ` | 提交: ${commitStr ? '✅' : '❌'}` : ''}\n`
+    `   ${path.basename(config.sourceDir)} → ${config.targetParentDir}\n`
   )
 
   try {
@@ -239,7 +245,7 @@ async function main () {
     // 执行构建复制流程
     await tools.executeBuildCopy(config)
 
-    console.log('\n✅ 部署完成！\n')
+    console.log('\n  ✓ 部署完成\n')
     process.exit(0)
   } catch (error) {
     console.error('❌ 构建复制任务失败：', error.message)

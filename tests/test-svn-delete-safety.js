@@ -22,22 +22,22 @@ function assert (condition, name) {
   }
 }
 
-// 在加载 svn-operations 前替换 execSync，模拟 SVN 命令结果
+// 在加载 svn-operations 前替换 execFileSync，模拟 SVN 命令结果
 const childProcess = require('child_process')
-const realExecSync = childProcess.execSync
+const realExecFileSync = childProcess.execFileSync
 let versioned = false
 
-childProcess.execSync = (command, options) => {
-  if (command.startsWith('svn delete')) {
+childProcess.execFileSync = (file, args = [], options = {}) => {
+  if (file === 'svn' && args[0] === 'delete') {
     throw new Error('simulated delete failure')
   }
-  if (command.startsWith('svn info')) {
+  if (file === 'svn' && args[0] === 'info') {
     if (versioned) {
-      return 'Path: target\n'
+      return Buffer.from('Path: target\n')
     }
     throw new Error('simulated unversioned path')
   }
-  return realExecSync(command, options)
+  return realExecFileSync(file, args, options)
 }
 
 const { RETRY_CONFIG } = require('../lib/utils')

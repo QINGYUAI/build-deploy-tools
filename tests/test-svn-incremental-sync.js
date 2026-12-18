@@ -53,6 +53,11 @@ function writeBuild (root, generation, options = {}) {
   const jsDir = path.join(root, 'assets', 'js')
   fs.mkdirSync(jsDir, { recursive: true })
   fs.writeFileSync(path.join(jsDir, `app-${generation}.js`), `// ${generation}`)
+  // 含空格与 & 的文件名，验证 svn 命令以参数数组执行时不依赖 shell 转义
+  fs.writeFileSync(
+    path.join(jsDir, `chunk & vendor-${generation}.js`),
+    `// ${generation}`
+  )
   fs.writeFileSync(
     path.join(root, 'index.html'),
     `<script src="./assets/js/app-${generation}.js"></script>`
@@ -93,15 +98,27 @@ async function main () {
     run('svn add --force userVam3', wcDir)
     run('svn commit userVam3 -m "deploy v2"', wcDir)
 
-    assert(result.removedFiles === 1, '应删除 1 个旧文件')
+    assert(result.removedFiles === 2, '应删除 2 个旧文件')
     assert(result.removedDirs === 1, '应删除 1 个旧目录')
     assert(
       !fs.existsSync(path.join(targetDir, 'assets', 'js', 'app-111.js')),
       '旧代 JS 已删除'
     )
     assert(
+      !fs.existsSync(
+        path.join(targetDir, 'assets', 'js', 'chunk & vendor-111.js')
+      ),
+      '含空格与 & 的旧文件已删除'
+    )
+    assert(
       fs.existsSync(path.join(targetDir, 'assets', 'js', 'app-222.js')),
       '新代 JS 已存在'
+    )
+    assert(
+      fs.existsSync(
+        path.join(targetDir, 'assets', 'js', 'chunk & vendor-222.js')
+      ),
+      '含空格与 & 的新文件已存在'
     )
     assert(
       !fs.existsSync(path.join(targetDir, 'assets', 'legacy')),
@@ -123,12 +140,20 @@ async function main () {
       '最新提交应包含旧文件删除'
     )
     assert(
+      lastLog.includes('D /userVam3/assets/js/chunk & vendor-111.js'),
+      '最新提交应包含含空格与 & 的旧文件删除'
+    )
+    assert(
       lastLog.includes('D /userVam3/assets/legacy'),
       '最新提交应包含旧目录删除'
     )
     assert(
       lastLog.includes('A /userVam3/assets/js/app-222.js'),
       '最新提交应包含新文件添加'
+    )
+    assert(
+      lastLog.includes('A /userVam3/assets/js/chunk & vendor-222.js'),
+      '最新提交应包含含空格与 & 的新文件添加'
     )
     assert(!/^\s+R \/userVam3\s*$/m.test(lastLog), '不应出现整目录 replace')
 
@@ -143,12 +168,18 @@ async function main () {
       sourceDir2
     )
     assert(
-      unversionedResult.removedFiles === 1,
+      unversionedResult.removedFiles === 2,
       '未版本化目标的旧文件应被物理删除'
     )
     assert(
       !fs.existsSync(path.join(unversionedTarget, 'assets', 'js', 'app-000.js')),
       '未版本化旧文件已删除'
+    )
+    assert(
+      !fs.existsSync(
+        path.join(unversionedTarget, 'assets', 'js', 'chunk & vendor-000.js')
+      ),
+      '未版本化含空格与 & 的旧文件已删除'
     )
 
     console.log(`\n结果: ${passed} 通过, ${failed} 失败`)

@@ -8,6 +8,7 @@
  */
 
 // 导入核心模块
+const path = require('path')
 const utils = require('./lib/utils')
 const notification = require('./lib/notification')
 const fileOperations = require('./lib/file-operations')
@@ -15,15 +16,61 @@ const svnOperations = require('./lib/svn-operations')
 const vcsOperations = require('./lib/vcs-operations')
 
 /**
+ * 计算并校验目标目录
+ * 目标目录固定为目标父目录 / 源目录名，且源目录与目标目录不能相同或互相包含，
+ * 避免复制/清理阶段覆盖源目录或误删工作副本。
+ * @param {string} sourceDir - 源目录
+ * @param {string} targetParentDir - 目标父目录
+ * @returns {string} 目标目录绝对路径
+ */
+function resolveTargetDir (sourceDir, targetParentDir) {
+  const src = path.resolve(sourceDir)
+  const parent = path.resolve(targetParentDir)
+  const folderName = path.basename(src)
+
+  if (!folderName) {
+    throw new Error(`无法确定目标目录名: ${src}`)
+  }
+
+  const targetDir = path.resolve(path.join(parent, folderName))
+  const relativeTarget = path.relative(parent, targetDir)
+  if (
+    !relativeTarget ||
+    relativeTarget.startsWith('..') ||
+    path.isAbsolute(relativeTarget)
+  ) {
+    throw new Error(`目标目录不在目标父目录内: ${targetDir}`)
+  }
+
+  const relativeSrcToTarget = path.relative(src, targetDir)
+  const targetInsideSource =
+    relativeSrcToTarget === '' ||
+    (!relativeSrcToTarget.startsWith('..') &&
+      !path.isAbsolute(relativeSrcToTarget))
+  const relativeTargetToSrc = path.relative(targetDir, src)
+  const sourceInsideTarget =
+    relativeTargetToSrc === '' ||
+    (!relativeTargetToSrc.startsWith('..') &&
+      !path.isAbsolute(relativeTargetToSrc))
+
+  if (targetInsideSource || sourceInsideTarget) {
+    throw new Error(`源目录与目标目录不能相同或互相包含: ${src} ↔ ${targetDir}`)
+  }
+
+  return targetDir
+}
+
+/**
  * 构建复制工具类
  * 整合文件复制、SVN操作、通知等功能
  */
 class BuildDeployTools {
-  constructor(options = {}) {
+  constructor (options = {}) {
+    const envConfig = utils.getEnvConfig()
     this.options = {
-      // 默认配置
-      maxRetries: 3,
-      retryDelay: 2000,
+      // 默认配置（支持 MAX_RETRIES / RETRY_DELAY 环境变量）
+      maxRetries: envConfig.maxRetries !== null ? envConfig.maxRetries : 3,
+      retryDelay: envConfig.retryDelay !== null ? envConfig.retryDelay : 2000,
       defaultFileName: 'vam3',
       // 用户配置覆盖默认配置
       ...options
@@ -53,16 +100,10 @@ class BuildDeployTools {
       commitOptions = {}
     } = config
 
-    const path = require('path')
-
-    // 构建完整路径
+    // 构建完整路径（含安全检查）
     const fullSourceDir = path.resolve(sourceDir)
-    const targetDirWithFolder = path.join(
-      targetParentDir,
-      path.basename(fullSourceDir)
-    )
-
-    console.log(`📦 ${path.basename(fullSourceDir)} → ${targetParentDir}`)
+    const targetDirWithFolder = resolveTargetDir(fullSourceDir, targetParentDir)
+    const fullTargetParentDir = path.resolve(targetParentDir)
 
     // 检查源目录是否存在
     if (!fileOperations.exists(fullSourceDir)) {
@@ -77,15 +118,25 @@ class BuildDeployTools {
     return await utils.retryOperation(
       async () => {
         // 1. 确保目标父目录存在
-        await fileOperations.ensureDirectory(targetParentDir)
+        await fileOperations.ensureDirectory(fullTargetParentDir)
 
         // 2. 检查是否为SVN工作目录
         const isSvnDir = await svnOperations.isSvnWorkingDirectory(
-          targetParentDir
+          fullTargetParentDir
         )
+        if (
+          !isSvnDir &&
+          (svnOperations.hasSvnMetadata(fullTargetParentDir) ||
+            (fileOperations.exists(targetDirWithFolder) &&
+              svnOperations.hasSvnMetadata(targetDirWithFolder)))
+        ) {
+          throw new Error(
+            `检测到 SVN 工作副本但 svn 命令不可用，已中止以避免误删: ${fullTargetParentDir}`
+          )
+        }
         if (isSvnDir) {
           // 3. 更新SVN仓库
-          await svnOperations.executeSvnUpdate(targetParentDir)
+          await svnOperations.executeSvnUpdate(fullTargetParentDir)
         }
 
         // 4-5. 同步目标目录
@@ -143,7 +194,7 @@ class BuildDeployTools {
 
             await svnOperations.commitToSvnWithRetry(
               targetDirWithFolder,
-              targetParentDir,
+              fullTargetParentDir,
               finalCommitMessage,
               true // 显示详细进度条
             )
@@ -242,6 +293,7 @@ class BuildDeployTools {
 // 导出主类和所有模块
 module.exports = {
   BuildDeployTools,
+  resolveTargetDir,
   utils,
   notification,
   fileOperations,
