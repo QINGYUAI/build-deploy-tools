@@ -5,6 +5,17 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)，
 并且本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.6.11] - 2026-12-18
+
+### 修复
+
+- 🔧 **同步文件数量统计修正** — 复制后只统计源目录文件数，不再把目标目录中等待清理的旧产物计入「已同步 N 个文件」
+- 🔧 **提交修订号竞态修复** — 提交成功后直接解析 `svn commit` 输出中的修订号，不再执行 `svn log -l 1 -r HEAD`；并发提交时不会把他人修订号误报为本次部署结果，也不会因无法解析而回退查询 HEAD
+
+### 测试
+
+- 🧪 新增 `tests/test-sync-count.js`、`tests/test-svn-commit-revision.js`
+
 ## [1.6.10] - 2026-12-18
 
 ### 修复
